@@ -2,7 +2,7 @@
 
 A single-page tracker for content creators. Capture ideas, then move posts from planned to posted — filming, editing, and the steps in between. You start with an Instagram board and can add any platform you actually use.
 
-![Content Things board, with posts in every stage from Planned to Posted](screenshot.png)
+![Content Things board, with posts from Planned through Ready to post](screenshot.png)
 
 ## Use it
 
@@ -12,7 +12,9 @@ Your ideas and boards stay private in your own browser, on that device. Nothing 
 
 In the sidebar, choose **Add platform** to create another board. Pick a preset (TikTok, YouTube, RedNote, X, Facebook) or type your own name and emoji. Each platform has its own posts and content types. Open a board and choose **Edit board** to rename it, or to delete it. Deleting a board that already has posts asks you to confirm, because those posts are removed with it.
 
-Use **Export** in the sidebar to download a backup, and **Import** to restore it. Export before you clear browser data, switch browsers, or move to a new phone — that file is the only copy outside this browser. Older backups that only contain Instagram and RedNote still import.
+Boards run from Planned through Ready to post. When you mark a card posted, it leaves the board. Open **Posted** in the sidebar to see it, newest first, with the title, the board it came from, the post date, the type, and any notes. Open a card there to edit it, delete it, or move it back to an earlier stage.
+
+Use **Export** in the sidebar to download a backup, and **Import** to restore it. The file includes your ideas, boards, and posted cards. Export before you clear browser data, switch browsers, or move to a new phone — that file is the only copy outside this browser. Older backups that only contain Instagram and RedNote still import.
 
 On a phone, add the page to your home screen (browser menu → **Add to Home Screen**) and it opens like an app.
 
