@@ -73,7 +73,7 @@
   .btn.primary{background:linear-gradient(135deg,var(--run),var(--ig));color:#fff;border:0}
   .btn.ghost{background:transparent;box-shadow:none}
   .btn.danger{color:#e5484d}
-  .board{display:grid;grid-template-columns:repeat(6,minmax(190px,1fr));overflow-x:auto;gap:16px;padding:20px 28px 40px;align-items:start;max-width:100%;overscroll-behavior-x:contain}
+  .board{display:grid;grid-template-columns:repeat(5,minmax(190px,1fr));overflow-x:auto;gap:16px;padding:20px 28px 40px;align-items:start;max-width:100%;overscroll-behavior-x:contain}
   .column{background:var(--panel);backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:18px;padding:12px;min-height:260px;display:flex;flex-direction:column;gap:10px;transition:.15s}
   .column.over{border-color:var(--c);box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 25%,transparent)}
   .colhead{display:flex;align-items:center;gap:8px;padding:4px 4px 6px;font-weight:700;font-size:14px}
@@ -148,6 +148,19 @@
   .backup-later{border:0;background:transparent;color:var(--muted);font-weight:700;cursor:pointer;padding:8px 4px}
   .backup-later:hover{color:var(--text)}
   .lastbackup{flex:1 0 100%;margin:0;font-size:12px;color:var(--muted);font-weight:600}
+  .postbtn{display:block;width:100%;margin-top:2px;border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:10px;padding:7px 10px;font-weight:700;font-size:12.5px;cursor:pointer;text-align:center}
+  .postbtn:hover{border-color:var(--s-posted);color:var(--s-posted)}
+  .postdrop{margin:12px 28px 0;padding:14px 16px;border:1.5px dashed var(--s-posted);border-radius:14px;background:color-mix(in srgb, var(--s-posted) 10%, var(--card));color:var(--text);font-size:13.5px;font-weight:700;text-align:center}
+  .postdrop.over{background:color-mix(in srgb, var(--s-posted) 22%, var(--card))}
+  .postednote{margin:8px 0 0;font-size:12.5px;line-height:1.4;color:var(--muted)}
+  .hint-narrow{display:none}
+  .dlgbtns{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+  .log{display:flex;flex-direction:column;gap:10px;padding:18px 28px 60px;max-width:900px}
+  .logitem{position:relative;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 14px 14px 16px;display:flex;flex-direction:column;gap:8px;box-shadow:var(--shadow);cursor:pointer;transition:transform .15s,box-shadow .15s;overflow:hidden}
+  .logitem::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--k)}
+  .logitem:hover{transform:translateY(-2px);box-shadow:var(--shadow-lg)}
+  .logitem.starred{border-color:var(--star);background:linear-gradient(180deg,var(--star-soft),var(--card) 70%)}
+  .logtop{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
   @media (min-width:761px){
     nav{flex:1;min-height:0;overflow:auto}
   }
@@ -185,14 +198,16 @@
     .stat{min-width:0;flex:1 1 calc(50% - 8px)}
     .toolbar{padding:14px 16px 0;min-width:0;max-width:100%}
     .pills{min-width:0;max-width:100%}
-    .hint,.quickadd,.ideas{padding-left:16px;padding-right:16px;min-width:0;max-width:100%}
+    .hint,.quickadd,.ideas,.log{padding-left:16px;padding-right:16px;min-width:0;max-width:100%}
+    .postdrop,.hint-wide{display:none}
+    .hint-narrow{display:block}
     .backup{margin:12px 16px 0}
-    .ideas{padding-bottom:calc(40px + env(safe-area-inset-bottom))}
+    .ideas,.log{padding-bottom:calc(40px + env(safe-area-inset-bottom))}
     .board{display:flex;grid-template-columns:none;width:100%;min-width:0;max-width:100%;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;
       padding:14px 16px calc(28px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
     .column{flex:0 0 86%;width:86%;max-width:86%;min-width:0;scroll-snap-align:start;min-height:min(560px,68dvh)}
     .quickadd input{flex:1 1 160px;min-width:0;font-size:16px}
-    .pills button,.mkbtn,.addcol,.btn{min-height:44px}
+    .pills button,.mkbtn,.addcol,.btn,.postbtn{min-height:44px}
     .starbtn{min-width:44px;min-height:44px}
     dialog{width:min(460px,94vw);padding:18px}
     input,select,textarea{font-size:16px}
@@ -247,12 +262,18 @@
 </header>
 <div id="boardView"><div class="stats" id="stats"></div>
 <div class="toolbar"><div class="pills" id="filter"></div></div>
-<div class="hint">Drag cards between columns. On a phone, swipe sideways for each stage, or open a card and change Status. Tap ☆ to mark a priority. Click a card to edit or delete it. Each account has its own board, and everything saves automatically.</div>
+<div class="hint hint-wide">Drag cards between columns, or onto the bar above them to mark a card posted. You can also tap Mark posted on a card that's ready, or open a card and set Status to Posted. It then shows up under Posted. Tap ☆ for a priority. Click a card to edit or delete it.</div>
+<div class="hint hint-narrow">Swipe sideways for each stage. Tap Mark posted on a card that's ready, or open a card and set Status to Posted. It then shows up under Posted. Tap ☆ for a priority. Tap a card to edit or delete it.</div>
+<div class="postdrop" aria-hidden="true" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="dropPosted(event)">Drop here to mark posted</div>
 <div class="board" id="board"></div></div>
 <div id="ideasView" style="display:none">
   <div class="quickadd"><input id="qIdea" placeholder="Jot down an idea and press Enter…" onkeydown="if(event.key==='Enter'&&!event.isComposing){quickIdea()}"><button class="btn primary" onclick="quickIdea()">Add idea</button></div>
   <div class="hint">Ideas aren't tied to a platform or a date. When you're ready to film one, hit "Make card" to send it to any of your boards. Tap ☆ to mark a priority.</div>
   <div class="ideas" id="ideas"></div>
+</div>
+<div id="postedView" style="display:none">
+  <div class="hint">Open a card to edit or delete it. Set Status to an earlier stage and it goes back on that board.</div>
+  <div class="log" id="postedLog"></div>
 </div>
 </main>
 </div>
@@ -264,8 +285,9 @@
   <div id="fMoveNote" style="font-size:12px;color:var(--muted);margin-top:6px"></div>
   <div class="row">
     <div><label>Type</label><select id="fKind"></select></div>
-    <div><label>Status</label><select id="fStage"></select></div>
+    <div><label>Status</label><select id="fStage" onchange="syncStageFields()"></select></div>
   </div>
+  <p class="postednote" id="fPostedNote" hidden>This card is in Posted, not on the board. Choose an earlier status and save to put it back.</p>
   <div class="row">
     <div><label>Film date</label><input type="date" id="fFilm"></div>
     <div><label>Post date</label><input type="date" id="fPost"></div>
@@ -274,7 +296,8 @@
   <div class="startoggle" id="fStar" onclick="this.classList.toggle('on')"><span>★</span><span><b>Priority</b><br><small style="color:var(--muted)">Highlight it and keep it at the top</small></span></div>
   <div class="dlgactions">
     <button class="btn ghost danger" id="delBtn" onclick="delCard()">Delete</button>
-    <div style="display:flex;gap:8px">
+    <div class="dlgbtns">
+      <button type="button" class="btn" id="postBtn" hidden onclick="markPostedFromEditor()">Mark posted</button>
       <button class="btn ghost" onclick="dlg.close()">Cancel</button>
       <button class="btn primary" onclick="saveCard()">Save</button>
     </div>
@@ -345,6 +368,7 @@
 
 <script>
 const STAGES=[["Planned","var(--s-idea)"],["Filming","var(--s-film)"],["Filmed","var(--s-filmed)"],["Editing","var(--s-edit)"],["Ready to post","var(--s-ready)"],["Posted","var(--s-posted)"]];
+const BOARD_STAGES=STAGES.filter(([s])=>s!=="Posted");
 const DEFAULT_TYPES=[{name:"Running",color:"#ff6b4a",emoji:"🏃‍♀️"},{name:"IG vs Reality",color:"#8b5cf6",emoji:"📸"}];
 const PRESETS=[
   {name:"TikTok",emoji:"🎵",color:"#111111"},
@@ -359,6 +383,7 @@ const KNOWN={
 PRESETS.forEach(p=>{KNOWN[p.name.toLowerCase().replace(/[^a-z0-9]+/g,"")]=p;});
 const BOARD_COLORS=["#111111","#ff0033","#ff2442","#1877f2","#8b5cf6","#0ea5e9","#10b981","#f59e0b","#ec4899"];
 const RESERVED=new Set(["ideas","types","platforms","boards"]);
+const POSTED_VIEW="posted-log";
 const KEY3="haley-content-things-types-v1";
 const KEY="haley-reel-board-v1";
 const KEY2="haley-content-things-v1";
@@ -423,7 +448,7 @@ function loadPlatforms(persist){
 }
 function syncView(){
   const ids=platforms.map(p=>p.id);
-  if(view==="ideas"){if(!ids.includes(account)) account=ids[0];}
+  if(view==="ideas"||view===POSTED_VIEW){if(!ids.includes(account)) account=ids[0];}
   else if(!ids.includes(view)){view=ids[0];account=view;}
   else account=view;
   if(!Array.isArray(boards[account])) boards[account]=[];
@@ -457,14 +482,15 @@ const typeOf=n=>types().find(t=>t.name===n);
 const soft=c=>`color-mix(in srgb, ${c} 16%, transparent)`;
 let filters=[];
 function setFilter(i){filter=filters[i];render();}
-function switchAccount(a){view=a;if(a!=="ideas"){account=a;cards=boards[a];}localStorage.setItem(KEY2+"-active",a);filter="All";render();}
-let filter="All",editing=null;
+function switchAccount(a){view=a;if(a!=="ideas"&&a!==POSTED_VIEW){account=a;cards=boards[a];}localStorage.setItem(KEY2+"-active",a);filter="All";render();}
+let filter="All",editing=null,editingBoard=null;
 const dlg=document.getElementById("dlg");
 const adlg=document.getElementById("adlg");
 const bdlg=document.getElementById("bdlg");
 const save=()=>{boards[account]=cards;localStorage.setItem(KEY2,JSON.stringify(boards));if(allowEmptyPersist&&localStorage.getItem(KEY4)===null)localStorage.setItem(KEY4,JSON.stringify(ideas));};
 const esc=s=>(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const fmt=d=>d?new Date(d+"T00:00").toLocaleDateString(undefined,{month:"short",day:"numeric"}):"";
+const fmtFull=d=>d?new Date(d+"T00:00").toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"}):"";
 function uniqueId(name){
   let base=slug(name);
   if(!base||RESERVED.has(base)) base=(base||"board")+"board";
@@ -475,22 +501,30 @@ function uniqueId(name){
 }
 
 function render(){
+  const postedTotal=platforms.reduce((n,b)=>n+(boards[b.id]||[]).filter(c=>c.stage==="Posted").length,0);
   const item=(k,emoji,name,bg,n)=>`<button class="navitem ${k===view?'on':''}" style="--nb:${bg}" onclick="switchAccount('${k}')"><span class="ico">${emoji}</span><span class="navlabel">${esc(name)}</span><span class="cnt">${n}</span></button>`;
   const p=platformById(account);
   nav.innerHTML=`<div class="navsec">Brainstorm</div>`+item("ideas","💡","Ideas","linear-gradient(135deg,#f5b301,#ff6b4a)",ideas.length)
-    +`<div class="navsec">Boards</div>`+platforms.map(b=>item(b.id,b.emoji,b.name,b.color,(boards[b.id]||[]).length)).join("")
-    +`<button type="button" class="navitem navadd" onclick="openAddPlatform()"><span class="ico">＋</span><span class="navlabel">Add platform</span></button>`;
+    +`<div class="navsec">Boards</div>`+platforms.map(b=>item(b.id,b.emoji,b.name,b.color,(boards[b.id]||[]).filter(c=>c.stage!=="Posted").length)).join("")
+    +`<button type="button" class="navitem navadd" onclick="openAddPlatform()"><span class="ico">＋</span><span class="navlabel">Add platform</span></button>`
+    +`<div class="navsec">Log</div>`+item(POSTED_VIEW,"✅","Posted","var(--s-posted)",postedTotal);
   const isIdeas=view==="ideas";
-  pageTitle.textContent=isIdeas?"💡 Ideas":`${p?p.emoji:""} ${p?p.name:"Board"} board`;
-  pageSub.textContent=isIdeas?"Everything you might make someday. No dates, no platform yet.":"Drag cards from Planned to Posted.";
-  boardView.style.display=isIdeas?"none":"";ideasView.style.display=isIdeas?"":"none";
+  const isPosted=view===POSTED_VIEW;
+  pageTitle.textContent=isIdeas?"💡 Ideas":isPosted?"✅ Posted":`${p?p.emoji:""} ${p?p.name:"Board"} board`;
+  pageSub.textContent=isIdeas?"Everything you might make someday. No dates, no platform yet.":isPosted?"Posts you've already published, newest first.":"Drag cards from Planned to Ready to post.";
+  boardView.style.display=(isIdeas||isPosted)?"none":"";
+  ideasView.style.display=isIdeas?"":"none";
+  postedView.style.display=isPosted?"":"none";
+  newBtn.style.display=isPosted?"none":"";
   newBtn.textContent=isIdeas?"+ New idea":"+ New post";
-  boardEdit.style.display=isIdeas?"none":"";
-  document.title="Content Things · "+(isIdeas?"Ideas":(p?p.name:"Board"));
+  boardEdit.style.display=(isIdeas||isPosted)?"none":"";
+  document.title="Content Things · "+(isIdeas?"Ideas":isPosted?"Posted":(p?p.name:"Board"));
   refreshBackup();
   if(isIdeas){renderIdeas();return;}
-  const counts={All:cards.length,"★ Priority":cards.filter(c=>c.starred).length};
-  types().forEach(t=>counts[t.name]=cards.filter(c=>c.kind===t.name).length);
+  if(isPosted){renderPosted();return;}
+  const visible=cards.filter(c=>c.stage!=="Posted");
+  const counts={All:visible.length,"★ Priority":visible.filter(c=>c.starred).length};
+  types().forEach(t=>counts[t.name]=visible.filter(c=>c.kind===t.name).length);
   if(filter!=="All"&&filter!=="★ Priority"&&!typeOf(filter))filter="All";
   filters=["All","★ Priority",...types().map(t=>t.name)];
   document.getElementById("filter").innerHTML=filters.map((k,i)=>{const t=typeOf(k);const on=k===filter;
@@ -499,23 +533,24 @@ function render(){
   const inprog=cards.filter(c=>["Filming","Filmed","Editing","Ready to post"].includes(c.stage)).length;
   const upcoming=cards.filter(c=>c.post&&c.post>=today()&&c.stage!=="Posted").sort((a,b)=>a.post.localeCompare(b.post))[0];
   document.getElementById("stats").innerHTML=`
-    <div class="stat"><b>${cards.filter(c=>c.starred).length}</b><span>Priority</span></div>
+    <div class="stat"><b>${visible.filter(c=>c.starred).length}</b><span>Priority</span></div>
     <div class="stat"><b>${inprog}</b><span>In progress</span></div>
     <div class="stat"><b>${posted}</b><span>Posted</span></div>
     <div class="stat"><b>${upcoming?fmt(upcoming.post):"None"}</b><span>${upcoming?"Next post: "+esc(upcoming.title).slice(0,28):"Next post"}</span></div>`;
-  const shown=cards.filter(c=>filter==="All"||(filter==="★ Priority"?c.starred:c.kind===filter));
-  document.getElementById("board").innerHTML=STAGES.map(([s,col])=>{
+  const shown=visible.filter(c=>filter==="All"||(filter==="★ Priority"?c.starred:c.kind===filter));
+  document.getElementById("board").innerHTML=BOARD_STAGES.map(([s,col])=>{
     const list=shown.filter(c=>c.stage===s).sort((a,b)=>(b.starred?1:0)-(a.starred?1:0));
     return `<div class="column" style="--c:${col}" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="drop(event,'${s}')">
       <div class="colhead"><i></i>${s}<span class="n">${list.length}</span></div>
       ${list.map(c=>{const t=typeOf(c.kind);const k=t?[t.color,soft(t.color),t.emoji]:["var(--muted)","var(--bg)","🎞️"];
         const late=c.stage!=="Posted"&&c.post&&c.post<today();
-        return `<div class="card ${c.starred?'starred':''}" style="--k:${k[0]};--ks:${k[1]}" draggable="true" ondragstart="drag(event,${c.id})" ondragend="this.classList.remove('dragging')" onclick="openEditor(${c.id})">
+        return `<div class="card ${c.starred?'starred':''}" style="--k:${k[0]};--ks:${k[1]}" draggable="true" ondragstart="drag(event,${c.id})" ondragend="endDrag(event)" onclick="openEditor(${c.id},null,'${account}')">
         <div class="top"><span class="tag">${k[2]} ${esc(c.kind||"No type")}</span>${c.starred?'<span class="prio">PRIORITY</span>':''}
           <button class="starbtn ${c.starred?'on':''}" title="Mark as priority" onclick="event.stopPropagation();toggleStar(${c.id})">${c.starred?'★':'☆'}</button></div>
         <div class="title">${esc(c.title)}</div>
         ${c.notes?`<div class="notes">${esc(c.notes)}</div>`:""}
         ${(c.film||c.post)?`<div class="dates">${c.film?`<span class="date">🎬 ${fmt(c.film)}</span>`:""}${c.post?`<span class="date ${late?'late':''}">📲 ${fmt(c.post)}${late?" · overdue":""}</span>`:""}</div>`:""}
+        ${s==="Ready to post"?`<button type="button" class="postbtn" draggable="false" onmousedown="event.stopPropagation()" onclick="event.stopPropagation();markPosted(${c.id})">Mark posted</button>`:""}
       </div>`}).join("")}
       <button class="addcol" onclick="openEditor(null,'${s}')">+ Add post</button>
     </div>`;
@@ -523,40 +558,121 @@ function render(){
 }
 function toggleStar(id){const c=cards.find(x=>x.id===id);c.starred=!c.starred;save();render();}
 function drag(e,id){e.dataTransfer.setData("text/plain",id);e.target.classList.add("dragging");}
+function endDrag(e){
+  if(e.target&&e.target.classList) e.target.classList.remove("dragging");
+  document.querySelectorAll(".column.over,.postdrop.over").forEach(el=>el.classList.remove("over"));
+}
 function drop(e,stage){
   e.preventDefault();e.currentTarget.classList.remove("over");
   const c=cards.find(x=>x.id==e.dataTransfer.getData("text/plain"));
   if(c){c.stage=stage;if(stage==="Posted"&&!c.post)c.post=today();if((stage==="Filming"||stage==="Filmed")&&!c.film)c.film=today();save();render();}
+}
+function dropPosted(e){
+  e.preventDefault();
+  if(e.currentTarget&&e.currentTarget.classList) e.currentTarget.classList.remove("over");
+  const c=cards.find(x=>x.id==e.dataTransfer.getData("text/plain"));
+  if(!c||c.stage==="Posted") return;
+  c.stage="Posted";if(!c.post) c.post=today();save();render();
+}
+function markPosted(id){
+  const c=cards.find(x=>x.id==id);
+  if(!c||c.stage==="Posted") return;
+  c.stage="Posted";if(!c.post) c.post=today();save();render();
+}
+function postedEntries(){
+  const rows=[];
+  platforms.forEach(p=>{(boards[p.id]||[]).forEach(c=>{if(c.stage==="Posted") rows.push({card:c,boardId:p.id});});});
+  const idNum=id=>typeof id==="number"?id:(typeof id==="string"&&/^\d+$/.test(id)?Number(id):0);
+  rows.sort((a,b)=>{
+    const da=a.card.post||"", db=b.card.post||"";
+    if(da!==db){if(!da) return 1;if(!db) return -1;return db.localeCompare(da);}
+    return idNum(b.card.id)-idNum(a.card.id);
+  });
+  return rows;
+}
+function renderPosted(){
+  const rows=postedEntries();
+  const host=document.getElementById("postedLog");
+  if(!rows.length){host.innerHTML=`<div class="empty">Nothing posted yet. Mark a card posted on a board and it will show up here.</div>`;return;}
+  host.innerHTML=rows.map(({card:c,boardId})=>{
+    const plat=platformById(boardId);
+    const t=(typesBy[boardId]||[]).find(x=>x.name===c.kind);
+    const k=t?[t.color,soft(t.color),t.emoji]:["var(--muted)","var(--bg)","🎞️"];
+    const when=c.post?fmtFull(c.post):"No post date";
+    return `<div class="logitem ${c.starred?'starred':''}" style="--k:${k[0]}" onclick="openEditor(${c.id},null,'${boardId}')">
+      <div class="logtop"><span class="tag" style="--k:${k[0]};--ks:${k[1]}">${k[2]} ${esc(c.kind||"No type")}</span>
+        <span class="date">${plat?plat.emoji:""} ${esc(plat?plat.name:boardId)}</span>
+        <span class="date">📲 ${esc(when)}</span>${c.starred?'<span class="prio">PRIORITY</span>':''}</div>
+      <div class="title">${esc(c.title)}</div>
+      ${c.notes?`<div class="notes">${esc(c.notes)}</div>`:""}
+    </div>`;
+  }).join("");
+}
+function findCard(id,boardId){
+  const scan=bid=>{const hit=(boards[bid]||[]).find(c=>c.id==id);return hit?{card:hit,boardId:bid}:null;};
+  if(boardId && Object.prototype.hasOwnProperty.call(boards,boardId)){const hit=scan(boardId);if(hit) return hit;}
+  for(const p of platforms){const hit=scan(p.id);if(hit) return hit;}
+  return null;
 }
 let formAcct=account;
 function fillKinds(val){const list=typesBy[formAcct]||[];
   fKind.innerHTML=`<option value="">No type</option>`+list.map(t=>`<option value="${esc(t.name)}">${t.emoji} ${esc(t.name)}</option>`).join("");
   fKind.value=list.some(t=>t.name===val)?val:"";}
 function drawAcct(){fAcct.innerHTML=platforms.map(p=>`<button type="button" class="${p.id===formAcct?'on':''}" style="${p.id===formAcct?'background:'+p.color+';color:#fff':''}" onclick="pickAcct('${p.id}')">${p.emoji} ${esc(p.name)}</button>`).join("");
-  fMoveNote.textContent=(editing&&formAcct!==account)?"This card will move to your "+pname(formAcct)+" board when you save.":"";}
+  fMoveNote.textContent=(editing&&formAcct!==editingBoard)?"This card will move to your "+pname(formAcct)+" board when you save.":"";}
 function pickAcct(k){const v=fKind.value;formAcct=k;drawAcct();fillKinds(v);}
-function openEditor(id,stage){
-  editing=id?cards.find(c=>c.id===id):null;
-  formAcct=account;drawAcct();
+function syncStageFields(){
+  const posted=fStage.value==="Posted";
+  postBtn.hidden=!editing||editing.stage==="Posted"||posted;
+  fPostedNote.hidden=!posted;
+}
+function markPostedFromEditor(){
+  fStage.value="Posted";
+  if(!fPost.value) fPost.value=today();
+  saveCard();
+}
+function openEditor(id,stage,boardId){
+  const found=id?findCard(id,boardId):null;
+  if(id&&!found) return;
+  editing=found?found.card:null;
+  editingBoard=found?found.boardId:null;
+  formAcct=editingBoard||account;drawAcct();
   fStage.innerHTML=STAGES.map(([s])=>`<option>${s}</option>`).join("");
   const c=editing||{title:"",kind:typeOf(filter)?filter:(types()[0]?types()[0].name:""),stage:stage||"Planned",film:"",post:"",notes:"",starred:filter==="★ Priority"};
   fTitle.value=c.title;fillKinds(c.kind);fStage.value=c.stage;fFilm.value=c.film||"";fPost.value=c.post||"";fNotes.value=c.notes||"";
   fStar.classList.toggle("on",!!c.starred);
   dlgTitle.textContent=editing?"Edit post":"New post";
   delBtn.style.visibility=editing?"visible":"hidden";
+  syncStageFields();
   dlg.showModal();fTitle.focus();
 }
 function saveCard(){
   const data={title:fTitle.value.trim()||"Untitled post",kind:fKind.value,stage:fStage.value,film:fFilm.value,post:fPost.value,notes:fNotes.value.trim(),starred:fStar.classList.contains("on")};
+  if(data.stage==="Posted"&&!data.post) data.post=today();
+  const origin=editing?editingBoard:null;
   if(editing){Object.assign(editing,data);
-    if(formAcct!==account){boards[account]=boards[account].filter(c=>c!==editing);boards[formAcct].push(editing);cards=boards[account];}}
-  else boards[formAcct].push({id:Date.now(),...data});
-  localStorage.setItem(KEY2,JSON.stringify(boards));cards=boards[account];
+    if(origin&&formAcct!==origin){boards[origin]=(boards[origin]||[]).filter(c=>c!==editing);if(!Array.isArray(boards[formAcct])) boards[formAcct]=[];boards[formAcct].push(editing);editingBoard=formAcct;}}
+  else{if(!Array.isArray(boards[formAcct])) boards[formAcct]=[];boards[formAcct].push({id:Date.now(),...data});}
+  cards=boards[account]||[];
+  localStorage.setItem(KEY2,JSON.stringify(boards));
   if(allowEmptyPersist&&localStorage.getItem(KEY4)===null)localStorage.setItem(KEY4,JSON.stringify(ideas));
-  const moved=formAcct!==account;const dest=pname(formAcct);dlg.close();
-  if(moved&&confirm("Saved to "+dest+". Go to that board now?"))switchAccount(formAcct);else render();
+  const movedBoard=formAcct!==(origin||account);
+  const dest=pname(formAcct);
+  const stillPosted=data.stage==="Posted";
+  dlg.close();
+  if(!stillPosted&&movedBoard&&confirm("Saved to "+dest+". Go to that board now?")) switchAccount(formAcct);
+  else if(view===POSTED_VIEW&&!stillPosted&&confirm("It's back on your "+dest+" board. Go there now?")) switchAccount(formAcct);
+  else render();
 }
-function delCard(){if(editing&&confirm("Delete this post?")){cards=cards.filter(c=>c!==editing);save();render();dlg.close();}}
+function delCard(){
+  if(!(editing&&confirm("Delete this post?"))) return;
+  const origin=editingBoard||account;
+  boards[origin]=(boards[origin]||[]).filter(c=>c!==editing);
+  cards=boards[account]||[];
+  localStorage.setItem(KEY2,JSON.stringify(boards));
+  if(allowEmptyPersist&&localStorage.getItem(KEY4)===null)localStorage.setItem(KEY4,JSON.stringify(ideas));
+  dlg.close();render();
+}
 const DAY=86400000;
 const KEY_EXPORT="lastExport";
 const KEY_SNOOZE="haley-content-things-backup-snooze";
@@ -636,8 +752,8 @@ function applyImport(d){
   if(d.types&&typeof d.types==="object"&&!Array.isArray(d.types)) typesBy=d.types;
   platforms.forEach(p=>{if(!Array.isArray(typesBy[p.id])) typesBy[p.id]=cloneTypes();});
   if(Array.isArray(d.ideas)) ideas=d.ideas;
-  if(!platforms.some(p=>p.id===account)){account=platforms[0].id;if(view!=="ideas") view=account;}
-  if(view!=="ideas") view=platforms.some(p=>p.id===view)?view:account;
+  if(!platforms.some(p=>p.id===account)){account=platforms[0].id;if(view!=="ideas"&&view!==POSTED_VIEW) view=account;}
+  if(view!=="ideas"&&view!==POSTED_VIEW) view=platforms.some(p=>p.id===view)?view:account;
   cards=boards[account];
   localStorage.setItem(KEY2,JSON.stringify(boards));
   savePlatforms();saveTypes();
@@ -666,7 +782,7 @@ function drawTypes(){
 function renameType(i,v){v=v.trim();const t=types()[i];if(!v||v===t.name)return drawTypes();if(typeOf(v)){alert("You already have a type with that name.");return drawTypes();}
   cards.forEach(c=>{if(c.kind===t.name)c.kind=v});if(filter===t.name)filter=v;t.name=v;saveTypes();save();drawTypes();render();}
 function deleteType(i){const t=types()[i];const n=cards.filter(c=>c.kind===t.name).length;
-  if(!confirm(n?`Delete "${t.name}"? Its ${n} card(s) will stay on the board with no type.`:`Delete "${t.name}"?`))return;
+  if(!confirm(n?`Delete "${t.name}"? Its ${n} card(s) will stay, with no type.`:`Delete "${t.name}"?`))return;
   cards.forEach(c=>{if(c.kind===t.name)c.kind=""});types().splice(i,1);saveTypes();save();drawTypes();render();}
 function addType(){const palette=["#0ea5e9","#10b981","#f59e0b","#ec4899","#6366f1","#14b8a6","#ef4444"];let n="New type",j=2;while(typeOf(n))n="New type "+j++;
   types().push({name:n,color:palette[types().length%palette.length],emoji:"✨"});saveTypes();drawTypes();render();
@@ -698,7 +814,7 @@ function openMake(id){makingIdea=ideas.find(x=>x.id===id);mSub.textContent=makin
   mAccts.innerHTML=platforms.map(p=>`<div class="acct" id="ma-${p.id}">
     <label><input type="checkbox" style="width:auto" onchange="document.getElementById('ma-${p.id}').classList.toggle('on',this.checked)"> ${p.emoji} ${esc(p.name)}</label>
     <select>${`<option value="">No type</option>`+(typesBy[p.id]||[]).map(t=>`<option value="${esc(t.name)}">${t.emoji} ${esc(t.name)}</option>`).join("")}</select></div>`).join("");
-  mStage.innerHTML=STAGES.filter(([s])=>s!=="Posted").map(([s])=>`<option>${s}</option>`).join("");mKeep.checked=false;mdlg.showModal();}
+  mStage.innerHTML=BOARD_STAGES.map(([s])=>`<option>${s}</option>`).join("");mKeep.checked=false;mdlg.showModal();}
 function makeCard(){
   const picks=platforms.map(p=>p.id).filter(k=>{const box=document.querySelector(`#ma-${k} input`);return box&&box.checked;});
   if(!picks.length){alert("Pick at least one board.");return;}
@@ -755,8 +871,11 @@ function savePlatformEdit(){
 function deletePlatform(){
   if(platforms.length<=1){alert("Keep at least one board. Add another before deleting this one.");return;}
   const p=platformById(account);if(!p)return;
-  const n=(boards[p.id]||[]).length;
-  const msg=n?`Delete ${p.name}? This removes the board and its ${n} post${n===1?"":"s"}. This can't be undone.`:`Delete ${p.name}?`;
+  const all=boards[p.id]||[];
+  const n=all.length;
+  const postedN=all.filter(c=>c.stage==="Posted").length;
+  const extra=postedN?` ${postedN} of them ${postedN===1?"is":"are"} in Posted.` :"";
+  const msg=n?`Delete ${p.name}? This removes the board and its ${n} post${n===1?"":"s"}.${extra} This can't be undone.`:`Delete ${p.name}?`;
   if(!confirm(msg))return;
   delete boards[p.id];
   delete typesBy[p.id];
