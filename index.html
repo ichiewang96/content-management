@@ -150,8 +150,6 @@
   .lastbackup{flex:1 0 100%;margin:0;font-size:12px;color:var(--muted);font-weight:600}
   .postbtn{display:block;width:100%;margin-top:2px;border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:10px;padding:7px 10px;font-weight:700;font-size:12.5px;cursor:pointer;text-align:center}
   .postbtn:hover{border-color:var(--s-posted);color:var(--s-posted)}
-  .postdrop{margin:12px 28px 0;padding:14px 16px;border:1.5px dashed var(--s-posted);border-radius:14px;background:color-mix(in srgb, var(--s-posted) 10%, var(--card));color:var(--text);font-size:13.5px;font-weight:700;text-align:center}
-  .postdrop.over{background:color-mix(in srgb, var(--s-posted) 22%, var(--card))}
   .postednote{margin:8px 0 0;font-size:12.5px;line-height:1.4;color:var(--muted)}
   .hint-narrow{display:none}
   .dlgbtns{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
@@ -199,7 +197,7 @@
     .toolbar{padding:14px 16px 0;min-width:0;max-width:100%}
     .pills{min-width:0;max-width:100%}
     .hint,.quickadd,.ideas,.log{padding-left:16px;padding-right:16px;min-width:0;max-width:100%}
-    .postdrop,.hint-wide{display:none}
+    .hint-wide{display:none}
     .hint-narrow{display:block}
     .backup{margin:12px 16px 0}
     .ideas,.log{padding-bottom:calc(40px + env(safe-area-inset-bottom))}
@@ -262,9 +260,8 @@
 </header>
 <div id="boardView"><div class="stats" id="stats"></div>
 <div class="toolbar"><div class="pills" id="filter"></div></div>
-<div class="hint hint-wide">Drag cards between columns, or onto the bar above them to mark a card posted. You can also tap Mark posted on a card that's ready, or open a card and set Status to Posted. It then shows up under Posted. Tap ☆ for a priority. Click a card to edit or delete it.</div>
+<div class="hint hint-wide">Drag cards between columns. Tap Mark posted on a card that's ready, or open a card and set Status to Posted. It then shows up under Posted. Tap ☆ for a priority. Click a card to edit or delete it.</div>
 <div class="hint hint-narrow">Swipe sideways for each stage. Tap Mark posted on a card that's ready, or open a card and set Status to Posted. It then shows up under Posted. Tap ☆ for a priority. Tap a card to edit or delete it.</div>
-<div class="postdrop" aria-hidden="true" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="dropPosted(event)">Drop here to mark posted</div>
 <div class="board" id="board"></div></div>
 <div id="ideasView" style="display:none">
   <div class="quickadd"><input id="qIdea" placeholder="Jot down an idea and press Enter…" onkeydown="if(event.key==='Enter'&&!event.isComposing){quickIdea()}"><button class="btn primary" onclick="quickIdea()">Add idea</button></div>
@@ -560,19 +557,12 @@ function toggleStar(id){const c=cards.find(x=>x.id===id);c.starred=!c.starred;sa
 function drag(e,id){e.dataTransfer.setData("text/plain",id);e.target.classList.add("dragging");}
 function endDrag(e){
   if(e.target&&e.target.classList) e.target.classList.remove("dragging");
-  document.querySelectorAll(".column.over,.postdrop.over").forEach(el=>el.classList.remove("over"));
+  document.querySelectorAll(".column.over").forEach(el=>el.classList.remove("over"));
 }
 function drop(e,stage){
   e.preventDefault();e.currentTarget.classList.remove("over");
   const c=cards.find(x=>x.id==e.dataTransfer.getData("text/plain"));
   if(c){c.stage=stage;if(stage==="Posted"&&!c.post)c.post=today();if((stage==="Filming"||stage==="Filmed")&&!c.film)c.film=today();save();render();}
-}
-function dropPosted(e){
-  e.preventDefault();
-  if(e.currentTarget&&e.currentTarget.classList) e.currentTarget.classList.remove("over");
-  const c=cards.find(x=>x.id==e.dataTransfer.getData("text/plain"));
-  if(!c||c.stage==="Posted") return;
-  c.stage="Posted";if(!c.post) c.post=today();save();render();
 }
 function markPosted(id){
   const c=cards.find(x=>x.id==id);
