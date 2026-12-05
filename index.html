@@ -130,6 +130,8 @@
   .startoggle.on{border-color:var(--star);background:var(--star-soft)}
   .startoggle span:first-child{font-size:20px;color:var(--line)}.startoggle.on span:first-child{color:var(--star)}
   .dlgactions{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;margin-top:20px}
+  .ideaBack{width:100%;margin-top:16px;text-align:center}
+  .flash{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;max-width:calc(100% - 32px);background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:999px;box-shadow:var(--shadow-lg);padding:10px 16px;font-size:14px;font-weight:700;pointer-events:none}
   .hint{padding:8px 28px 0;font-size:13px;color:var(--muted);overflow-wrap:anywhere;max-width:100%}
   .navitem{overflow-wrap:anywhere}
   .navadd{border:1px dashed var(--line);color:var(--muted);justify-content:center}
@@ -291,6 +293,7 @@
   </div>
   <label>Hook / notes</label><textarea id="fNotes" rows="3" placeholder="Hook, shot list, caption ideas…"></textarea>
   <div class="startoggle" id="fStar" onclick="this.classList.toggle('on')"><span>★</span><span><b>Priority</b><br><small style="color:var(--muted)">Highlight it and keep it at the top</small></span></div>
+  <button type="button" class="btn ideaBack" id="ideaBtn" hidden onclick="moveCardToIdeas()">Move back to Ideas</button>
   <div class="dlgactions">
     <button class="btn ghost danger" id="delBtn" onclick="delCard()">Delete</button>
     <div class="dlgbtns">
@@ -300,6 +303,7 @@
     </div>
   </div>
 </dialog>
+<div id="flash" class="flash" hidden role="status" aria-live="polite"></div>
 
 <dialog id="idlg">
   <h3 id="idlgTitle">New idea</h3>
@@ -633,8 +637,33 @@ function openEditor(id,stage,boardId){
   fStar.classList.toggle("on",!!c.starred);
   dlgTitle.textContent=editing?"Edit post":"New post";
   delBtn.style.visibility=editing?"visible":"hidden";
+  ideaBtn.hidden=!editing;
   syncStageFields();
   dlg.showModal();fTitle.focus();
+}
+let flashTimer=0;
+function showNote(text){
+  const el=document.getElementById("flash");
+  el.textContent=text;
+  el.hidden=false;
+  clearTimeout(flashTimer);
+  flashTimer=setTimeout(()=>{el.hidden=true;},2400);
+}
+function moveCardToIdeas(){
+  if(!editing) return;
+  const title=fTitle.value.trim()||"Untitled idea";
+  if(!confirm('Move "'+title+'" back to Ideas? It leaves this board. Dates don\'t come along.')) return;
+  const origin=editingBoard||account;
+  boards[origin]=(boards[origin]||[]).filter(c=>c!==editing);
+  cards=boards[account]||[];
+  const id=ideas.some(i=>i.id==editing.id)?Date.now():editing.id;
+  ideas.unshift({id,title,notes:fNotes.value.trim(),starred:fStar.classList.contains("on"),created:today()});
+  localStorage.setItem(KEY2,JSON.stringify(boards));
+  saveIdeas();
+  editing=null;
+  dlg.close();
+  render();
+  showNote("Moved to Ideas");
 }
 function saveCard(){
   const data={title:fTitle.value.trim()||"Untitled post",kind:fKind.value,stage:fStage.value,film:fFilm.value,post:fPost.value,notes:fNotes.value.trim(),starred:fStar.classList.contains("on")};
