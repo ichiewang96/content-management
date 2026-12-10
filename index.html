@@ -152,6 +152,15 @@
   .lastbackup{flex:1 0 100%;margin:0;font-size:12px;color:var(--muted);font-weight:600}
   .postbtn{display:block;width:100%;margin-top:2px;border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:10px;padding:7px 10px;font-weight:700;font-size:12.5px;cursor:pointer;text-align:center}
   .postbtn:hover{border-color:var(--s-posted);color:var(--s-posted)}
+  .qrow{display:flex;align-items:center;gap:6px}
+  .qnum{font-size:12px;font-weight:800;color:var(--s-ready);background:color-mix(in srgb, var(--s-ready) 16%, var(--card));border-radius:999px;padding:3px 8px;flex:none}
+  .nextup{font-size:11px;font-weight:800;letter-spacing:.03em;text-transform:uppercase;color:var(--s-ready)}
+  .qbtns{display:flex;gap:4px;margin-left:auto}
+  .qbtn{border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:8px;min-width:28px;height:28px;padding:0 6px;cursor:pointer;font-weight:800;line-height:1}
+  .qbtn:disabled{opacity:.35;cursor:default}
+  .qbtn:hover:not(:disabled){border-color:var(--s-ready);color:var(--s-ready)}
+  .card.qtarget{box-shadow:0 0 0 2px var(--s-ready)}
+  .card.next{box-shadow:0 0 0 2px color-mix(in srgb, var(--s-ready) 45%, transparent), var(--shadow)}
   .postednote{margin:8px 0 0;font-size:12.5px;line-height:1.4;color:var(--muted)}
   .hint-narrow{display:none}
   .dlgbtns{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
@@ -207,7 +216,7 @@
       padding:14px 16px calc(28px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
     .column{flex:0 0 86%;width:86%;max-width:86%;min-width:0;scroll-snap-align:start;min-height:min(560px,68dvh)}
     .quickadd input{flex:1 1 160px;min-width:0;font-size:16px}
-    .pills button,.mkbtn,.addcol,.btn,.postbtn{min-height:44px}
+    .pills button,.mkbtn,.addcol,.btn,.postbtn,.qbtn{min-height:44px;min-width:44px}
     .starbtn{min-width:44px;min-height:44px}
     dialog{width:min(460px,94vw);padding:18px}
     input,select,textarea{font-size:16px}
@@ -262,8 +271,8 @@
 </header>
 <div id="boardView"><div class="stats" id="stats"></div>
 <div class="toolbar"><div class="pills" id="filter"></div></div>
-<div class="hint hint-wide">Drag cards between columns. Tap Mark posted on a card that's ready, or open a card and set Status to Posted. It then shows up under Posted. Tap ☆ for a priority. Click a card to edit or delete it.</div>
-<div class="hint hint-narrow">Swipe sideways for each stage. Tap Mark posted on a card that's ready, or open a card and set Status to Posted. It then shows up under Posted. Tap ☆ for a priority. Tap a card to edit or delete it.</div>
+<div class="hint hint-wide">Drag cards between columns. In Ready to post, #1 goes out first — drag those cards to set the order, or use the arrows. Tap Mark posted when one is done, or open a card and set Status to Posted. Tap ☆ for a priority. Click a card to edit or delete it.</div>
+<div class="hint hint-narrow">Swipe sideways for each stage. In Ready to post, #1 goes out first. Use the arrows to change the order. Tap Mark posted when one is done, or open a card and set Status to Posted.</div>
 <div class="board" id="board"></div></div>
 <div id="ideasView" style="display:none">
   <div class="quickadd"><input id="qIdea" placeholder="Jot down an idea and press Enter…" onkeydown="if(event.key==='Enter'&&!event.isComposing){quickIdea()}"><button class="btn primary" onclick="quickIdea()">Add idea</button></div>
@@ -501,7 +510,33 @@ function uniqueId(name){
   return id;
 }
 
+function hasOrder(c){return typeof c.postOrder==="number"&&isFinite(c.postOrder);}
+function normalizeQueues(){
+  let dirty=false;
+  platforms.forEach(p=>{
+    const list=boards[p.id]||[];
+    const ready=list.filter(c=>c.stage==="Ready to post");
+    const ordered=ready.filter(hasOrder).sort((a,b)=>a.postOrder-b.postOrder||((typeof a.id==="number"?a.id:0)-(typeof b.id==="number"?b.id:0)));
+    const fresh=ready.filter(c=>!hasOrder(c)).sort((a,b)=>(b.starred?1:0)-(a.starred?1:0));
+    [...ordered,...fresh].forEach((c,i)=>{const n=i+1;if(c.postOrder!==n){c.postOrder=n;dirty=true;}});
+    list.forEach(c=>{if(c.stage!=="Ready to post"&&Object.prototype.hasOwnProperty.call(c,"postOrder")){delete c.postOrder;dirty=true;}});
+  });
+  if(dirty) save();
+}
+function queueOf(list){return list.filter(c=>c.stage==="Ready to post").sort((a,b)=>(a.postOrder||0)-(b.postOrder||0));}
+function moveQueue(id,dir){
+  const c=cards.find(x=>x.id==id);
+  if(!c||c.stage!=="Ready to post") return;
+  const queue=queueOf(cards);
+  const i=queue.indexOf(c), j=i+dir;
+  if(i<0||j<0||j>=queue.length) return;
+  queue.splice(i,1);queue.splice(j,0,c);
+  queue.forEach((card,n)=>card.postOrder=n+1);
+  save();render();
+}
+let dragId=null;
 function render(){
+  normalizeQueues();
   const postedTotal=platforms.reduce((n,b)=>n+(boards[b.id]||[]).filter(c=>c.stage==="Posted").length,0);
   const item=(k,emoji,name,bg,n)=>`<button class="navitem ${k===view?'on':''}" style="--nb:${bg}" onclick="switchAccount('${k}')"><span class="ico">${emoji}</span><span class="navlabel">${esc(name)}</span><span class="cnt">${n}</span></button>`;
   const p=platformById(account);
@@ -532,36 +567,63 @@ function render(){
     return `<button class="${on?'on':''}" style="${on&&t?'background:'+t.color+';color:#fff':''}" onclick="setFilter(${i})">${t?t.emoji+' ':''}${esc(k)} · ${counts[k]}</button>`}).join("")+`<button class="managebtn" onclick="openTypes()">⚙︎ Edit types</button>`;
   const posted=cards.filter(c=>c.stage==="Posted").length;
   const inprog=cards.filter(c=>["Filming","Filmed","Editing","Ready to post"].includes(c.stage)).length;
+  const nextUp=queueOf(cards)[0];
   const upcoming=cards.filter(c=>c.post&&c.post>=today()&&c.stage!=="Posted").sort((a,b)=>a.post.localeCompare(b.post))[0];
   document.getElementById("stats").innerHTML=`
     <div class="stat"><b>${visible.filter(c=>c.starred).length}</b><span>Priority</span></div>
     <div class="stat"><b>${inprog}</b><span>In progress</span></div>
     <div class="stat"><b>${posted}</b><span>Posted</span></div>
-    <div class="stat"><b>${upcoming?fmt(upcoming.post):"None"}</b><span>${upcoming?"Next post: "+esc(upcoming.title).slice(0,28):"Next post"}</span></div>`;
+    <div class="stat"><b>${nextUp?esc(nextUp.title.slice(0,22)):upcoming?fmt(upcoming.post):"None"}</b><span>${nextUp?"Next up":upcoming?"Next post: "+esc(upcoming.title.slice(0,28)):"Next post"}</span></div>`;
   const shown=visible.filter(c=>filter==="All"||(filter==="★ Priority"?c.starred:c.kind===filter));
+  const readyCount=cards.filter(c=>c.stage==="Ready to post").length;
   document.getElementById("board").innerHTML=BOARD_STAGES.map(([s,col])=>{
-    const list=shown.filter(c=>c.stage===s).sort((a,b)=>(b.starred?1:0)-(a.starred?1:0));
+    const list=shown.filter(c=>c.stage===s).sort((a,b)=>s==="Ready to post"?(a.postOrder||0)-(b.postOrder||0):(b.starred?1:0)-(a.starred?1:0));
     return `<div class="column" style="--c:${col}" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="drop(event,'${s}')">
       <div class="colhead"><i></i>${s}<span class="n">${list.length}</span></div>
       ${list.map(c=>{const t=typeOf(c.kind);const k=t?[t.color,soft(t.color),t.emoji]:["var(--muted)","var(--bg)","🎞️"];
         const late=c.stage!=="Posted"&&c.post&&c.post<today();
-        return `<div class="card ${c.starred?'starred':''}" style="--k:${k[0]};--ks:${k[1]}" draggable="true" ondragstart="drag(event,${c.id})" ondragend="endDrag(event)" onclick="openEditor(${c.id},null,'${account}')">
+        const ready=s==="Ready to post";
+        return `<div class="card ${c.starred?'starred':''} ${ready&&c.postOrder===1?'next':''}" style="--k:${k[0]};--ks:${k[1]}" draggable="true" data-order="${ready?c.postOrder:''}" ondragstart="drag(event,${c.id})" ondragend="endDrag(event)" ${ready?`ondragover="queueOver(event,${c.id})" ondrop="queueDrop(event,${c.id})"`:""} onclick="openEditor(${c.id},null,'${account}')">
         <div class="top"><span class="tag">${k[2]} ${esc(c.kind||"No type")}</span>${c.starred?'<span class="prio">PRIORITY</span>':''}
           <button class="starbtn ${c.starred?'on':''}" title="Mark as priority" onclick="event.stopPropagation();toggleStar(${c.id})">${c.starred?'★':'☆'}</button></div>
         <div class="title">${esc(c.title)}</div>
         ${c.notes?`<div class="notes">${esc(c.notes)}</div>`:""}
         ${(c.film||c.post)?`<div class="dates">${c.film?`<span class="date">🎬 ${fmt(c.film)}</span>`:""}${c.post?`<span class="date ${late?'late':''}">📲 ${fmt(c.post)}${late?" · overdue":""}</span>`:""}</div>`:""}
-        ${s==="Ready to post"?`<button type="button" class="postbtn" draggable="false" onmousedown="event.stopPropagation()" onclick="event.stopPropagation();markPosted(${c.id})">Mark posted</button>`:""}
+        ${ready?`<div class="qrow"><span class="qnum">#${c.postOrder}</span>${c.postOrder===1?'<span class="nextup">Next up</span>':''}<span class="qbtns"><button type="button" class="qbtn" draggable="false" aria-label="Move earlier in the posting order" ${c.postOrder===1?"disabled":""} onmousedown="event.stopPropagation()" onclick="event.stopPropagation();moveQueue(${c.id},-1)">↑</button><button type="button" class="qbtn" draggable="false" aria-label="Move later in the posting order" ${c.postOrder===readyCount?"disabled":""} onmousedown="event.stopPropagation()" onclick="event.stopPropagation();moveQueue(${c.id},1)">↓</button></span></div><button type="button" class="postbtn" draggable="false" onmousedown="event.stopPropagation()" onclick="event.stopPropagation();markPosted(${c.id})">Mark posted</button>`:""}
       </div>`}).join("")}
       <button class="addcol" onclick="openEditor(null,'${s}')">+ Add post</button>
     </div>`;
   }).join("");
 }
 function toggleStar(id){const c=cards.find(x=>x.id===id);c.starred=!c.starred;save();render();}
-function drag(e,id){e.dataTransfer.setData("text/plain",id);e.target.classList.add("dragging");}
+function drag(e,id){dragId=id;e.dataTransfer.setData("text/plain",id);e.dataTransfer.effectAllowed="move";e.target.classList.add("dragging");}
 function endDrag(e){
+  dragId=null;
   if(e.target&&e.target.classList) e.target.classList.remove("dragging");
-  document.querySelectorAll(".column.over").forEach(el=>el.classList.remove("over"));
+  document.querySelectorAll(".column.over,.card.qtarget").forEach(el=>el.classList.remove("over","qtarget"));
+}
+function queueOver(e,id){
+  const moving=cards.find(c=>c.id==dragId);
+  const target=cards.find(c=>c.id==id);
+  if(!moving||!target||moving===target||moving.stage!=="Ready to post"||target.stage!=="Ready to post") return;
+  e.preventDefault();e.stopPropagation();
+  document.querySelectorAll(".card.qtarget").forEach(el=>{if(el!==e.currentTarget) el.classList.remove("qtarget");});
+  e.currentTarget.classList.add("qtarget");
+}
+function queueDrop(e,id){
+  const moving=cards.find(c=>c.id==(e.dataTransfer.getData("text/plain")||dragId));
+  const target=cards.find(c=>c.id==id);
+  if(!moving||!target||moving===target||moving.stage!=="Ready to post"||target.stage!=="Ready to post") return;
+  e.preventDefault();e.stopPropagation();
+  const rect=e.currentTarget.getBoundingClientRect();
+  const before=e.clientY<rect.top+rect.height/2;
+  const queue=queueOf(cards);
+  queue.splice(queue.indexOf(moving),1);
+  let to=queue.indexOf(target);
+  if(!before) to+=1;
+  queue.splice(Math.max(0,to),0,moving);
+  queue.forEach((c,i)=>c.postOrder=i+1);
+  save();render();
 }
 function drop(e,stage){
   e.preventDefault();e.currentTarget.classList.remove("over");
@@ -670,7 +732,7 @@ function saveCard(){
   if(data.stage==="Posted"&&!data.post) data.post=today();
   const origin=editing?editingBoard:null;
   if(editing){Object.assign(editing,data);
-    if(origin&&formAcct!==origin){boards[origin]=(boards[origin]||[]).filter(c=>c!==editing);if(!Array.isArray(boards[formAcct])) boards[formAcct]=[];boards[formAcct].push(editing);editingBoard=formAcct;}}
+    if(origin&&formAcct!==origin){boards[origin]=(boards[origin]||[]).filter(c=>c!==editing);if(!Array.isArray(boards[formAcct])) boards[formAcct]=[];boards[formAcct].push(editing);editingBoard=formAcct;if(editing.stage==="Ready to post") delete editing.postOrder;}}
   else{if(!Array.isArray(boards[formAcct])) boards[formAcct]=[];boards[formAcct].push({id:Date.now(),...data});}
   cards=boards[account]||[];
   localStorage.setItem(KEY2,JSON.stringify(boards));
